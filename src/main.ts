@@ -133,7 +133,7 @@ class GameScene extends Phaser.Scene {
   private specialText!:Phaser.GameObjects.Text; private currencyText!:Phaser.GameObjects.Text; private queue:string[]=[]; private spawning=false; private stage="combat";
   private stageStartedAt=0; private stageDuration=0; private transitionPending=false; private pauseShade?:Phaser.GameObjects.Rectangle; private pauseLabel?:Phaser.GameObjects.Text;
   private bossBar?:Phaser.GameObjects.Rectangle; private bossBarBack?:Phaser.GameObjects.Rectangle; private bossHp=0; private bossMaxHp=0; private bossNextAttack=0; private bossAttackIndex=0;
-  private workshopObjects:Phaser.GameObjects.GameObject[]=[]; private asteroidTimer?:Phaser.Time.TimerEvent; private savedRunKey="galactica-run-v1"; private resumeWorkshop=false;
+  private workshopObjects:Phaser.GameObjects.GameObject[]=[]; private asteroidTimer?:Phaser.Time.TimerEvent; private spawnTimer?:Phaser.Time.TimerEvent; private spawnRunId=0; private savedRunKey="galactica-run-v1"; private resumeWorkshop=false;
   constructor(){super("game");}
   create(){
     new Starfield(this);this.physics.world.setBounds(30,55,W-60,H-70);
@@ -164,7 +164,7 @@ class GameScene extends Phaser.Scene {
     const pause=this.add.text(W-28,17,"Ⅱ",{fontFamily:"Orbitron",fontSize:"19px",color:"#8cecff"}).setOrigin(1,0).setDepth(23).setInteractive({useHandCursor:true});pause.on("pointerdown",()=>this.togglePause());
     this.input.keyboard?.on("keydown-ESC",()=>this.togglePause());this.input.keyboard?.on("keydown-SPACE",()=>this.activateSpecial());
     this.restoreRun();if(this.resumeWorkshop)this.openWorkshop();else this.startWave(this.wave);this.cameras.main.fadeIn(350,0,0,0);
-    this.events.once("shutdown",()=>{this.firePointers.clear();this.input.removeAllListeners();});
+    this.events.once("shutdown",()=>{this.spawnRunId++;this.spawnTimer?.remove(false);this.asteroidTimer?.remove(false);this.firePointers.clear();this.input.removeAllListeners();});
   }
   private createTouchControls(){this.input.addPointer(2);this.joystickBase=this.add.circle(112,H-108,62,0x0b1d35,.58).setStrokeStyle(2,0x68cfff,.7).setDepth(30).setScrollFactor(0);
     this.joystickKnob=this.add.circle(112,H-108,24,0x28517a,.82).setStrokeStyle(2,0x8deaff,.9).setDepth(31).setScrollFactor(0);
@@ -182,6 +182,7 @@ class GameScene extends Phaser.Scene {
     if(this.stage==="boss"&&this.boss&&this.bossHp<=0)this.finishBoss();
   }
   private startWave(n:number){
+    this.spawnRunId++;this.spawnTimer?.remove(false);this.spawnTimer=undefined;this.spawning=false;this.queue=[];
     this.wave=n;this.transitionPending=false;this.stageStartedAt=this.time.now;this.enemyBullets.clear(true,true);this.playerBullets.clear(true,true);this.enemies.clear(true,true);this.asteroids.clear(true,true);
     this.boss?.destroy();this.boss=undefined;this.bossBar?.destroy();this.bossBarBack?.destroy();this.stage=n===7?"asteroids":n===10?"boss":"combat";
     this.waveText.setText("CYCLE "+String(this.cycle).padStart(2,"0")+" / WAVE "+String(n).padStart(2,"0"));this.announce(n===7?"ASTEROID FIELD":n===10?"BOSS: VOID HARVESTER":"WAVE "+n);this.saveRun();
@@ -192,8 +193,21 @@ class GameScene extends Phaser.Scene {
   private spawnWaveEnemies(n:number){
     const patterns:string[][]=[["scout","scout","scout","scout"],["scout","interceptor","scout","interceptor","scout"],["interceptor","interceptor","scout","heavy"],
       ["scout","heavy","interceptor","interceptor","scout","heavy"],["interceptor","heavy","interceptor","scout","heavy","interceptor","scout"],["heavy","interceptor","heavy","scout","interceptor","heavy","scout","interceptor"]];
-    this.queue=[...patterns[n-1],...(this.cycle>1?patterns[n-1].slice(0,Math.min(4,this.cycle-1)):[])];this.spawning=true;const delay=Math.max(380,780-n*45-(this.cycle-1)*18);
-    this.time.addEvent({delay,repeat:this.queue.length-1,callback:()=>{if(this.stage!=="combat")return;const type=this.queue.shift();if(type)this.spawnEnemy(type,n>=8);if(!this.queue.length)this.spawning=false;}});
+    const waveId=++this.spawnRunId;
+    const queue=[...patterns[n-1],...(this.cycle>1?patterns[n-1].slice(0,Math.min(4,this.cycle-1)):[])];
+    this.queue=[...queue];this.spawning=true;
+    const delay=Math.max(380,780-n*45-(this.cycle-1)*18);
+    let index=0;
+    const spawnNext=()=>{
+      if(waveId!==this.spawnRunId||this.stage!=="combat"||this.wave!==n)return;
+      const type=queue[index++];
+      if(type)this.spawnEnemy(type,n>=8);
+      if(index>=queue.length){this.spawning=false;this.spawnTimer=undefined;this.queue=[];return;}
+      this.spawnTimer=this.time.delayedCall(delay,spawnNext);
+    };
+    // Spawn the first enemy immediately; subsequent spawns use individually
+    // tracked timers so a wave transition cannot leave an old timer running.
+    spawnNext();
   }
   private spawnEnemy(type:string,horizontal:boolean){
     const fromLeft=horizontal?Math.random()<.5:false,x=horizontal?(fromLeft?-55:W+55):Phaser.Math.Between(95,W-95),y=horizontal?Phaser.Math.Between(125,470):-45;
