@@ -205,10 +205,10 @@ class GameScene extends Phaser.Scene {
     const e=this.add.container(x,y);
     const scout=(this.spawnCount++%3===2);
     if(scout){
-      ensurePixelTexture(this,"alien-scout",["....GGGGG....","...GYYYYYG...","..GGYWWYGG..",".GGYYYYYYYGG.","GGYYGYYY GYYGG","GGYYYYYYYYYGG",".GGYYYYYYYGG.","..GGYYYYYGG..","...GYYYYYG...","....GFFFG...."],{G:0x87512f,Y:0xffc36b,W:0xfff0bf,F:0xffe49a});
+      ensurePixelTexture(this,"alien-scout",["....GGGGG....","...GYYYYYG...","..GGYWWYGG..",".GGYYYYYYYGG.","GGYYGYYYGYYGG","GGYYYYYYYYYGG",".GGYYYYYYYGG.","..GGYYYYYGG..","...GYYYYYG...","....GFFFG...."],{G:0x87512f,Y:0xffc36b,W:0xfff0bf,F:0xffe49a});
       e.add(this.add.image(0,0,"alien-scout").setScale(2));
     }else{
-      ensurePixelTexture(this,"alien-skirmisher",["....RRRRR....","...RPPPPPR...","..RRPPW PPRR..",".RRPPPPPPPRR.","RRPPPRPPPRPPRR","RRPPPPPPPPPRR",".RRPPPPPPPRR..","..RRPPPPPRR...","...RPPPPPR....","....RFFF R...."],{R:0x762b4c,P:0xff6682,W:0xffd5df,F:0xffa0b5});
+      ensurePixelTexture(this,"alien-skirmisher",["....RRRRR....","...RPPPPPR...","..RRPPWPPRR..",".RRPPPPPPPRR.","RRPPPRPPPRPPRR","RRPPPPPPPPPRR",".RRPPPPPPPRR..","..RRPPPPPRR...","...RPPPPPR....","....RFFFR...."],{R:0x762b4c,P:0xff6682,W:0xffd5df,F:0xffa0b5});
       e.add(this.add.image(0,0,"alien-skirmisher").setScale(2));
     }
     this.physics.add.existing(e);
