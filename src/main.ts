@@ -242,7 +242,7 @@ class GameScene extends Phaser.Scene {
     if(phase<.35)for(let i=0;i<5;i++)this.spawnEnemyBullet(this.boss.x,this.boss.y+55,a+(i-2)*.24,320,13);this.bossNextAttack=time+(phase<.35?1000:1450);}
   private updateBossBar(){if(this.bossBar)this.bossBar.width=426*(this.bossHp/this.bossMaxHp);}
   private finishBoss(){if(this.stage!=="boss"||this.transitionPending)return;this.transitionPending=true;this.boss?.destroy();this.boss=undefined;this.enemyBullets.clear(true,true);this.bossBar?.destroy();this.bossBarBack?.destroy();
-    this.cameras.main.shake(550,.012);this.cameras.main.flash(350,120,210,255);this.burst(W/2,180,0x9cefff,48);this.score+=5000;this.currency+=80;this.updateHud(this.time.now);this.stage="results";this.saveRun();
+    this.cameras.main.shake(550,.012);this.cameras.main.flash(350,120,210,255);this.burst(W/2,180,0x9cefff,48);this.score+=5000;this.currency+=80;this.updateHud(this.time.now);this.stage="results";
     const shade=this.add.rectangle(W/2,H/2,W,H,0x020611,.88).setDepth(90),title=this.add.text(W/2,185,"SECTOR CLEARED",{fontFamily:"Orbitron",fontSize:"38px",color:"#8ff4ff"}).setOrigin(.5).setDepth(91);
     const info=this.add.text(W/2,265,"CYCLE "+this.cycle+" COMPLETE\nSCORE "+this.score.toLocaleString()+"\nSALVAGE BONUS +80 CR",{fontFamily:"Orbitron",fontSize:"16px",color:"#dcecff",align:"center",lineSpacing:13}).setOrigin(.5).setDepth(91);
     const btn=this.add.text(W/2,420,"[ CONTINUE TO NEXT CYCLE ]",{fontFamily:"Orbitron",fontSize:"16px",color:"#72eaff",backgroundColor:"#102d4c",padding:{x:24,y:16}}).setOrigin(.5).setDepth(91).setInteractive({useHandCursor:true});
