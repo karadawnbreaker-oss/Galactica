@@ -29,7 +29,7 @@ class Starfield extends Phaser.GameObjects.Container {
 function ensurePixelTexture(scene:Phaser.Scene,key:string,rows:string[],palette:Record<string,number>){
   if(scene.textures.exists(key))return;
   const width=Math.max(...rows.map(row=>row.length));
-  const graphics=scene.make.graphics({x:0,y:0,add:false});
+  const graphics=scene.add.graphics({x:0,y:0});
   rows.forEach((row,y)=>{
     const offset=Math.floor((width-row.length)/2);
     [...row].forEach((pixel,x)=>{if(pixel!=="."){graphics.fillStyle(palette[pixel],1);graphics.fillRect(offset+x,y,1,1);}});
