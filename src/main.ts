@@ -49,8 +49,7 @@ class MenuScene extends Phaser.Scene {
     this.ship=makeShip(this,940,510,2.25);
     this.tweens.add({targets:this.ship,y:490,duration:2200,yoyo:true,repeat:-1,ease:"Sine.inOut"});
     this.add.text(70,48,"G A L A C T I C A",{fontFamily:"Orbitron",fontSize:"17px",color:"#72eaff",fontStyle:"bold"});
-    this.add.text(70,105,"THE FRONTIER
-DOESN'T END.",{fontFamily:"Orbitron",fontSize:"48px",fontStyle:"900",color:"#f0f7ff",lineSpacing:8});
+    this.add.text(70,105,"THE FRONTIER\nDOESN'T END.",{fontFamily:"Orbitron",fontSize:"48px",fontStyle:"900",color:"#f0f7ff",lineSpacing:8});
     this.add.text(73,230,"A hostile signal. An endless frontier. Your ship is the last line.",{fontFamily:"Rajdhani",fontSize:"21px",color:"#91a9c8"});
     this.add.text(74,320,"SELECT OPERATION",{fontFamily:"Orbitron",fontSize:"13px",color:"#52e5ff",letterSpacing:3});
     this.makeButton(74,365,300,72,"DEEP SPACE","SECTOR 01  /  PLAYABLE",true,()=>this.startGame());
@@ -89,7 +88,7 @@ class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Container; private keys!:Record<string,Phaser.Input.Keyboard.Key>;
   private bullets!:Phaser.Physics.Arcade.Group; private enemies!:Phaser.Physics.Arcade.Group;
   private cursors!:Phaser.Types.Input.Keyboard.CursorKeys; private score=0; private hp=3; private scoreText!:Phaser.GameObjects.Text; private hpText!:Phaser.GameObjects.Text;
-  private lastShot=0; private paused=false; private joystick={active:false,id:-1,x:0,y:0,dx:0,dy:0};
+  private lastShot=0; private paused=false; private touchMode=false; private firePointers=new Set<number>(); private spawnCount=0; private joystick={active:false,id:-1,x:0,y:0,dx:0,dy:0};
   constructor(){super("game");}
   create(){
     new Starfield(this);
@@ -100,6 +99,18 @@ class GameScene extends Phaser.Scene {
     this.player=makeShip(this,W/2,H-115,1.15); this.physics.add.existing(this.player);
     const body=this.player.body as Phaser.Physics.Arcade.Body; body.setCollideWorldBounds(true); body.setSize(24,36);
     this.cursors=this.input.keyboard!.createCursorKeys();
+    this.touchMode=this.sys.game.device.input.touch;
+    if(this.touchMode){
+      this.input.addPointer(2);
+      this.add.circle(112,H-108,62,0x0b1d35,.55).setStrokeStyle(2,0x68cfff,.6).setScrollFactor(0);
+      this.add.circle(112,H-108,24,0x28517a,.75).setStrokeStyle(2,0x8deaff,.8).setScrollFactor(0);
+      this.add.circle(W-112,H-112,53,0x5a1938,.68).setStrokeStyle(3,0xff7797,.9).setScrollFactor(0);
+      this.add.text(W-112,H-123,"FIRE",{fontFamily:"Orbitron",fontSize:"13px",color:"#ffffff"}).setOrigin(.5).setScrollFactor(0);
+      this.add.circle(W-245,H-100,34,0x152e55,.8).setStrokeStyle(2,0x6c9dff,.9).setScrollFactor(0);
+      this.add.text(W-245,H-110,"SP",{fontFamily:"Orbitron",fontSize:"12px",color:"#b9d8ff"}).setOrigin(.5).setScrollFactor(0);
+    }
+    const pauseButton=this.add.text(W-34,18,"Ⅱ",{fontFamily:"Orbitron",fontSize:"20px",color:"#8cecff"}).setOrigin(1,0).setInteractive({useHandCursor:true});
+    pauseButton.on("pointerdown",()=>this.togglePause());
     this.keys=this.input.keyboard!.addKeys("W,A,S,D,SPACE,ESC") as Record<string,Phaser.Input.Keyboard.Key>;
     this.add.rectangle(W/2,32,W,64,0x071225,.92);
     this.add.text(30,18,"GALACTICA  /  DEEP SPACE",{fontFamily:"Orbitron",fontSize:"14px",color:"#74eaff"});
@@ -109,9 +120,14 @@ class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.bullets,this.enemies,(b,e)=>{(b as Phaser.GameObjects.Arc).destroy();(e as Phaser.GameObjects.Container).destroy();this.score+=100;this.scoreText.setText("SCORE  "+String(this.score).padStart(6,"0"));this.burst((e as Phaser.GameObjects.Container).x,(e as Phaser.GameObjects.Container).y);});
     this.physics.add.overlap(this.player,this.enemies,(_p,e)=>{(e as Phaser.GameObjects.Container).destroy();this.damage();});
     this.time.addEvent({delay:1050,loop:true,callback:()=>this.spawnEnemy()});
-    this.input.on("pointerdown",(p:Phaser.Input.Pointer)=>{if(p.y>H-150&&p.x<W*.36){this.joystick.active=true;this.joystick.id=p.id;this.joystick.x=p.x;this.joystick.y=p.y;}else if(p.y>H-150){this.fire();}});
+    this.input.on("pointerdown",(p:Phaser.Input.Pointer)=>{
+      if(this.touchMode && p.y>H-190 && p.x<W*.36){this.joystick.active=true;this.joystick.id=p.id;this.joystick.x=112;this.joystick.y=H-108;this.joystick.dx=0;this.joystick.dy=0;}
+      else if(this.touchMode && p.y>H-190 && p.x>W*.82){this.firePointers.add(p.id);}
+      else if(this.touchMode && p.y>H-155 && p.x>W*.68){this.activateSpecial();}
+    });
     this.input.on("pointermove",(p:Phaser.Input.Pointer)=>{if(this.joystick.active&&p.id===this.joystick.id){this.joystick.dx=Phaser.Math.Clamp((p.x-this.joystick.x)/48,-1,1);this.joystick.dy=Phaser.Math.Clamp((p.y-this.joystick.y)/48,-1,1);}});
-    this.input.on("pointerup",(p:Phaser.Input.Pointer)=>{if(p.id===this.joystick.id){this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;}});
+    this.input.on("pointerup",(p:Phaser.Input.Pointer)=>{this.firePointers.delete(p.id);if(p.id===this.joystick.id){this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;}});
+    this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;});
     this.input.keyboard?.on("keydown-ESC",()=>this.togglePause());
     this.cameras.main.fadeIn(350,0,0,0);
   }
@@ -123,28 +139,42 @@ class GameScene extends Phaser.Scene {
     let vx=(right?1:0)-(left?1:0)+this.joystick.dx, vy=(down?1:0)-(up?1:0)+this.joystick.dy;
     const len=Math.hypot(vx,vy)||1; vx/=len;vy/=len;body.setVelocity(vx*340,vy*340);
     const pointer=this.input.activePointer;
-    if(pointer.isDown&&pointer.y<H-150)this.fire();
-    if(this.keys.SPACE.isDown&&time-this.lastShot>160)this.fire();
+    if(this.touchMode && this.firePointers.size>0)this.fire();
+    else if(!this.touchMode && pointer.leftButtonDown())this.fire(pointer.worldX,pointer.worldY);
+    if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.activateSpecial();
     this.enemies.getChildren().forEach(obj=>{const e=obj as Phaser.GameObjects.Container;if(e.y>H+30)e.destroy();});
   }
-  private fire(){
-    const now=this.time.now;if(now-this.lastShot<170)return;this.lastShot=now;
-    const bullet=this.add.circle(this.player.x,this.player.y-32,5,0x7cf4ff);
-    bullet.setStrokeStyle(2,0x2a9dff,.8);this.physics.add.existing(bullet);
-    const b=bullet.body as Phaser.Physics.Arcade.Body;b.setVelocityY(-650);b.setCircle(5);
+  private fire(targetX?:number,targetY?:number){
+    const now=this.time.now;if(now-this.lastShot<150)return;this.lastShot=now;
+    const dx=targetX===undefined?0:targetX-this.player.x, dy=targetY===undefined?-1:targetY-this.player.y;
+    const angle=targetX===undefined?-Math.PI/2:Math.atan2(dy,dx);
+    const bullet=this.add.ellipse(this.player.x+Math.cos(angle)*24,this.player.y+Math.sin(angle)*24,7,17,0x7cf4ff);
+    bullet.setStrokeStyle(2,0x2a9dff,.9).setRotation(angle+Math.PI/2);this.physics.add.existing(bullet);
+    const b=bullet.body as Phaser.Physics.Arcade.Body;b.setVelocity(Math.cos(angle)*700,Math.sin(angle)*700);b.setCircle(5);
     this.bullets.add(bullet);
-    this.time.delayedCall(1600,()=>{if(bullet.active)bullet.destroy();});
+    this.time.delayedCall(1500,()=>{if(bullet.active)bullet.destroy();});
+  }
+  private activateSpecial(){
+    if(this.time.now<(this.data.get("specialReadyAt") as number||0))return;
+    this.data.set("specialReadyAt",this.time.now+6000);
+    const ring=this.add.circle(this.player.x,this.player.y,34,0x65eaff,.22).setStrokeStyle(3,0x8cecff,.9);
+    this.tweens.add({targets:ring,scale:4,alpha:0,duration:420,onComplete:()=>ring.destroy()});
+    this.cameras.main.flash(100,35,115,160,false);
   }
   private spawnEnemy(){
     if(this.paused)return;
     const x=Phaser.Math.Between(75,W-75), y=-35;
     const e=this.add.container(x,y);
-    const core=this.add.triangle(0,0,0,20,-19,-13,19,-13,0xff6682);
-    const wing=this.add.rectangle(0,-5,48,6,0x8c315a);
-    const eye=this.add.circle(0,0,4,0xffd5df);
-    e.add([wing,core,eye]);this.physics.add.existing(e);
-    const body=e.body as Phaser.Physics.Arcade.Body;body.setVelocity(Phaser.Math.Between(-45,45),Phaser.Math.Between(105,185));body.setSize(34,30);
+    const scout=(this.spawnCount++%3===2);
+    if(scout){
+      e.add([this.add.triangle(0,0,0,22,-23,-16,23,-16,0xffc36b),this.add.circle(0,-4,5,0xfff0bf),this.add.rectangle(0,9,28,4,0x9c653d)]);
+    }else{
+      e.add([this.add.triangle(0,0,0,20,-19,-13,19,-13,0xff6682),this.add.rectangle(0,-5,48,6,0x8c315a),this.add.circle(0,0,4,0xffd5df)]);
+    }
+    this.physics.add.existing(e);
+    const body=e.body as Phaser.Physics.Arcade.Body;body.setVelocity(Phaser.Math.Between(-55,55),scout?Phaser.Math.Between(175,230):Phaser.Math.Between(105,165));body.setSize(scout?28:34,30);
     this.enemies.add(e);
+    this.tweens.add({targets:e,angle:scout?{from:-12,to:12}:{from:-4,to:4},duration:scout?320:700,yoyo:true,repeat:-1});
   }
   private burst(x:number,y:number){
     for(let i=0;i<9;i++){const p=this.add.circle(x,y,Phaser.Math.Between(2,5),i%2?0x64eaff:0xffa45f);this.tweens.add({targets:p,x:x+Phaser.Math.Between(-48,48),y:y+Phaser.Math.Between(-48,48),alpha:0,scale:.1,duration:380,onComplete:()=>p.destroy()});}
