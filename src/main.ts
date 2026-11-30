@@ -26,22 +26,36 @@ class Starfield extends Phaser.GameObjects.Container {
   }
 }
 
-function makeShip(scene: Phaser.Scene, x:number, y:number, scale=1, tint=0x8deaff): Phaser.GameObjects.Container {
+function ensurePixelTexture(scene:Phaser.Scene,key:string,rows:string[],palette:Record<string,number>){
+  if(scene.textures.exists(key))return;
+  const width=Math.max(...rows.map(row=>row.length));
+  const graphics=scene.make.graphics({x:0,y:0,add:false});
+  rows.forEach((row,y)=>{
+    const offset=Math.floor((width-row.length)/2);
+    [...row].forEach((pixel,x)=>{if(pixel!=="."){graphics.fillStyle(palette[pixel],1);graphics.fillRect(offset+x,y,1,1);}});
+  });
+  graphics.generateTexture(key,width,rows.length);
+  graphics.destroy();
+}
+
+function makeShip(scene: Phaser.Scene, x:number, y:number, scale=1): Phaser.GameObjects.Container {
+  ensurePixelTexture(scene,"vesper-01",[
+    "..........C..........",".........CCC.........",".........BBB.........",
+    "........BBBBB........",".......BBWWWBB.......","......BBWWDWWBB......",
+    ".....BBWWDDDWWBB.....","....BBWWDDDDDWWBB....","...BBWWDDDDDDDWWBB...",
+    "..BBWWDDDDDDDDDWWBB..",".BBWWDDDDDDDDDDDWWBB.","BBWWDDDDDDDDDDDDDWWBB",
+    "BBWWDDDDDDDDDDDDDWWBB",".BBWWDDDDDDDDDDDWWBB.","..BBWWDDDDDDDWWBB..",
+    "...BBWWDDDDDDDWWBB...","....BBWWDDDDDWWBB....",".....BBWWDDDWWBB.....",
+    "......BBWWDWWBB......",".......BBWWWBB.......","........BBEBB........",
+    ".........EEE.........",".........FFF........."
+  ],{C:0x8df6ff,B:0x183d69,W:0xd9f5ff,D:0x4c9ed8,E:0xff925c,F:0xffd36a});
   const g=scene.add.container(x,y);
-  const glow=scene.add.triangle(0,4,0,-36,-25,25,25,25,0x36cfff,.14);
-  const body=scene.add.triangle(0,0,0,-30,-19,23,0,15,tint);
-  const wing=scene.add.triangle(0,0,0,-30,19,23,0,15,0xc4f7ff);
-  const core=scene.add.rectangle(0,1,7,22,0x183c70);
-  const cockpit=scene.add.ellipse(0,-10,9,13,0x7af3ff,.95);
-  const engine=scene.add.ellipse(0,23,9,17,0x42cfff,.8);
-  const leftWing=scene.add.triangle(-13,7,-5,-13,-28,20,-4,16,0x4b8ec7);
-  const rightWing=scene.add.triangle(13,7,5,-13,28,20,4,16,0x4b8ec7);
-  const leftPod=scene.add.rectangle(-18,12,5,17,0x183c70).setStrokeStyle(1,0x72dfff,.8);
-  const rightPod=scene.add.rectangle(18,12,5,17,0x183c70).setStrokeStyle(1,0x72dfff,.8);
-  const stripe=scene.add.rectangle(0,7,3,17,0xc9f7ff,.9);
-  const intake=scene.add.rectangle(0,18,13,3,0x122744);
-  g.add([glow,leftWing,rightWing,leftPod,rightPod,body,wing,core,stripe,intake,cockpit,engine]); g.setScale(scale);
-  scene.tweens.add({targets:engine,scaleY:{from:.75,to:1.5},alpha:{from:.55,to:1},duration:180,yoyo:true,repeat:-1});
+  const aura=scene.add.ellipse(0,5,66,82,0x36cfff,.10);
+  const sprite=scene.add.image(0,0,"vesper-01").setScale(2);
+  const engine=scene.add.ellipse(0,27,13,22,0x42cfff,.72);
+  g.add([aura,engine,sprite]);g.setScale(scale);
+  scene.tweens.add({targets:engine,scaleY:{from:.7,to:1.55},alpha:{from:.45,to:1},duration:170,yoyo:true,repeat:-1});
+  scene.tweens.add({targets:aura,alpha:{from:.05,to:.2},scale:{from:.9,to:1.12},duration:900,yoyo:true,repeat:-1});
   return g;
 }
 
@@ -191,9 +205,11 @@ class GameScene extends Phaser.Scene {
     const e=this.add.container(x,y);
     const scout=(this.spawnCount++%3===2);
     if(scout){
-      e.add([this.add.triangle(0,0,0,22,-23,-16,23,-16,0xffc36b),this.add.circle(0,-4,5,0xfff0bf),this.add.rectangle(0,9,28,4,0x9c653d)]);
+      ensurePixelTexture(this,"alien-scout",["....GGGGG....","...GYYYYYG...","..GGYWWYGG..",".GGYYYYYYYGG.","GGYYGYYY GYYGG","GGYYYYYYYYYGG",".GGYYYYYYYGG.","..GGYYYYYGG..","...GYYYYYG...","....GFFFG...."],{G:0x87512f,Y:0xffc36b,W:0xfff0bf,F:0xffe49a});
+      e.add(this.add.image(0,0,"alien-scout").setScale(2));
     }else{
-      e.add([this.add.triangle(0,0,0,20,-19,-13,19,-13,0xff6682),this.add.rectangle(0,-5,48,6,0x8c315a),this.add.circle(0,0,4,0xffd5df)]);
+      ensurePixelTexture(this,"alien-skirmisher",["....RRRRR....","...RPPPPPR...","..RRPPW PPRR..",".RRPPPPPPPRR.","RRPPPRPPPRPPRR","RRPPPPPPPPPRR",".RRPPPPPPPRR..","..RRPPPPPRR...","...RPPPPPR....","....RFFF R...."],{R:0x762b4c,P:0xff6682,W:0xffd5df,F:0xffa0b5});
+      e.add(this.add.image(0,0,"alien-skirmisher").setScale(2));
     }
     this.physics.add.existing(e);
     const body=e.body as Phaser.Physics.Arcade.Body;body.setVelocity(Phaser.Math.Between(-55,55),scout?Phaser.Math.Between(175,230):Phaser.Math.Between(105,165));body.setSize(scout?28:34,30);
