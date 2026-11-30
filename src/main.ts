@@ -56,7 +56,7 @@ class MenuScene extends Phaser.Scene {
     this.makeButton(74,452,300,72,"DEEP SEA","SECTOR 02  /  IN DEVELOPMENT",false,()=>this.toast("DEEP SEA — coming in a future update"));
     this.makeButton(74,565,135,48,"HANGAR","",false,()=>this.openHangar());
     this.makeButton(220,565,135,48,"SHOP","",false,()=>this.toast("The armory opens when the run economy is introduced"));
-    this.makeButton(366,565,135,48,"SETTINGS","",false,()=>this.toast("Settings panel is scheduled for the next interface pass"));
+    this.makeButton(366,565,135,48,"SETTINGS","",false,()=>this.openSettings());
     this.makeButton(512,565,135,48,"EXIT","",false,()=>this.toast("You can safely close this browser tab to exit"));
     this.add.text(74,650,"BUILD 0.1.0  •  DEEP SPACE PROTOTYPE",{fontFamily:"Orbitron",fontSize:"10px",color:"#526985"});
     this.add.text(875,635,"VESPER-01  /  RECON FIGHTER",{fontFamily:"Orbitron",fontSize:"11px",color:"#7bdfff"}).setOrigin(.5);
@@ -80,6 +80,22 @@ class MenuScene extends Phaser.Scene {
     const stats=this.add.text(W/2,480,"SPEED  ■■■■□     ARMOR  ■■■□□     CLASS  /  BALANCED",{fontFamily:"Rajdhani",fontSize:"19px",color:"#91b4d8"}).setOrigin(.5);
     const close=this.add.text(W/2,570,"[ RETURN TO BRIDGE ]",{fontFamily:"Orbitron",fontSize:"14px",color:"#60e8ff"}).setOrigin(.5).setInteractive({useHandCursor:true});
     close.on("pointerdown",()=>[shade,title,ship,name,stats,close].forEach(o=>o.destroy()));
+  }
+  private openSettings(){
+    const parts:Phaser.GameObjects.GameObject[]=[];
+    const add=(o:Phaser.GameObjects.GameObject)=>{parts.push(o);return o;};
+    add(this.add.rectangle(W/2,H/2,W,H,0x020611,.9).setInteractive());
+    add(this.add.rectangle(W/2,H/2,620,430,0x0b1830,.98).setStrokeStyle(2,0x4b9bc2,.9));
+    add(this.add.text(W/2,190,"SYSTEM SETTINGS",{fontFamily:"Orbitron",fontSize:"25px",color:"#8beeff"}).setOrigin(.5));
+    add(this.add.text(W/2,255,"DISPLAY",{fontFamily:"Orbitron",fontSize:"12px",color:"#61dfff"}).setOrigin(.5));
+    const fullscreen=add(this.add.text(W/2,295,"[ TOGGLE FULLSCREEN ]",{fontFamily:"Orbitron",fontSize:"15px",color:"#ffffff",backgroundColor:"#17395b",padding:{x:18,y:12}}).setOrigin(.5).setInteractive({useHandCursor:true}));
+    fullscreen.on("pointerdown",()=>{if(this.scale.isFullscreen)this.scale.stopFullscreen();else this.scale.startFullscreen();});
+    add(this.add.text(W/2,365,"CONTROLS",{fontFamily:"Orbitron",fontSize:"12px",color:"#61dfff"}).setOrigin(.5));
+    add(this.add.text(W/2,405,"MOVE  WASD / ARROWS     AIM  MOUSE     FIRE  LEFT CLICK / SPACE",{fontFamily:"Rajdhani",fontSize:"17px",color:"#c4d8ed"}).setOrigin(.5));
+    add(this.add.text(W/2,438,"PAUSE  ESC     SPECIAL  SPACEBAR (TOUCH: SP BUTTON)",{fontFamily:"Rajdhani",fontSize:"16px",color:"#91aac7"}).setOrigin(.5));
+    add(this.add.text(W/2,480,"AUDIO CONTROLS WILL APPEAR WHEN GAME AUDIO IS ADDED",{fontFamily:"Rajdhani",fontSize:"14px",color:"#7088a8"}).setOrigin(.5));
+    const close=add(this.add.text(W/2,545,"[ RETURN TO BRIDGE ]",{fontFamily:"Orbitron",fontSize:"14px",color:"#60e8ff"}).setOrigin(.5).setInteractive({useHandCursor:true}));
+    close.on("pointerdown",()=>parts.forEach(o=>o.destroy()));
   }
   private startGame(){this.scene.start("game");}
 }
