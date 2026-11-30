@@ -247,7 +247,7 @@ class GameScene extends Phaser.Scene {
     const info=this.add.text(W/2,265,"CYCLE "+this.cycle+" COMPLETE\nSCORE "+this.score.toLocaleString()+"\nSALVAGE BONUS +80 CR",{fontFamily:"Orbitron",fontSize:"16px",color:"#dcecff",align:"center",lineSpacing:13}).setOrigin(.5).setDepth(91);
     const btn=this.add.text(W/2,420,"[ CONTINUE TO NEXT CYCLE ]",{fontFamily:"Orbitron",fontSize:"16px",color:"#72eaff",backgroundColor:"#102d4c",padding:{x:24,y:16}}).setOrigin(.5).setDepth(91).setInteractive({useHandCursor:true});
     btn.on("pointerdown",()=>{[shade,title,info,btn].forEach(o=>o.destroy());this.cycle++;this.hp=Math.min(this.maxHp,this.hp+20);this.startWave(1);});}
-  private finishStage(){if(this.transitionPending||this.gameEnded)return;this.transitionPending=true;if(this.stage==="asteroids"){this.asteroidTimer?.remove();this.asteroids.clear(true,true);this.currency+=15;this.score+=750;this.updateHud(this.time.now);}
+  private finishStage(){if(this.gameEnded||this.stage==="workshop"||this.stage==="results"||(this.transitionPending&&this.stage!=="combat"))return;this.transitionPending=true;if(this.stage==="asteroids"){this.asteroidTimer?.remove();this.asteroids.clear(true,true);this.currency+=15;this.score+=750;this.updateHud(this.time.now);}
     if(this.wave===9){this.openWorkshop();return;}this.time.delayedCall(750,()=>this.startWave(this.wave+1));}
   private openWorkshop(){
     this.stage="workshop";this.saveRun();this.enemyBullets.clear(true,true);this.playerBullets.clear(true,true);this.workshopObjects=[];
