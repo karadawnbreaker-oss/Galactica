@@ -188,8 +188,10 @@ class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.playerBullets, this.enemies, (bullet, enemy) => this.hitEnemy(bullet as Phaser.GameObjects.GameObject, enemy as Phaser.GameObjects.Container));
     this.physics.add.overlap(this.enemyBullets, this.player, bullet => {
-      (bullet as Phaser.GameObjects.GameObject).destroy();
-      this.damagePlayer(14);
+      const projectile = bullet as Phaser.GameObjects.GameObject;
+      const damage = projectile.getData("damage") as number;
+      projectile.destroy();
+      this.damagePlayer(damage || 14);
     });
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
       const target = enemy as Phaser.GameObjects.Container;
