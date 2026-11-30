@@ -32,7 +32,13 @@ function makeShip(scene: Phaser.Scene, x:number, y:number, scale=1, tint=0x8deaf
   const core=scene.add.rectangle(0,1,7,22,0x183c70);
   const cockpit=scene.add.ellipse(0,-10,9,13,0x7af3ff,.95);
   const engine=scene.add.ellipse(0,23,9,17,0x42cfff,.8);
-  g.add([glow,body,wing,core,cockpit,engine]); g.setScale(scale);
+  const leftWing=scene.add.triangle(-13,7,-5,-13,-28,20,-4,16,0x4b8ec7);
+  const rightWing=scene.add.triangle(13,7,5,-13,28,20,4,16,0x4b8ec7);
+  const leftPod=scene.add.rectangle(-18,12,5,17,0x183c70).setStrokeStyle(1,0x72dfff,.8);
+  const rightPod=scene.add.rectangle(18,12,5,17,0x183c70).setStrokeStyle(1,0x72dfff,.8);
+  const stripe=scene.add.rectangle(0,7,3,17,0xc9f7ff,.9);
+  const intake=scene.add.rectangle(0,18,13,3,0x122744);
+  g.add([glow,leftWing,rightWing,leftPod,rightPod,body,wing,core,stripe,intake,cockpit,engine]); g.setScale(scale);
   scene.tweens.add({targets:engine,scaleY:{from:.75,to:1.5},alpha:{from:.55,to:1},duration:180,yoyo:true,repeat:-1});
   return g;
 }
@@ -91,7 +97,7 @@ class MenuScene extends Phaser.Scene {
     const fullscreen=add(this.add.text(W/2,295,"[ TOGGLE FULLSCREEN ]",{fontFamily:"Orbitron",fontSize:"15px",color:"#ffffff",backgroundColor:"#17395b",padding:{x:18,y:12}}).setOrigin(.5).setInteractive({useHandCursor:true}));
     fullscreen.on("pointerdown",()=>{if(this.scale.isFullscreen)this.scale.stopFullscreen();else this.scale.startFullscreen();});
     add(this.add.text(W/2,365,"CONTROLS",{fontFamily:"Orbitron",fontSize:"12px",color:"#61dfff"}).setOrigin(.5));
-    add(this.add.text(W/2,405,"MOVE  WASD / ARROWS     AIM  MOUSE     FIRE  LEFT CLICK / SPACE",{fontFamily:"Rajdhani",fontSize:"17px",color:"#c4d8ed"}).setOrigin(.5));
+    add(this.add.text(W/2,405,"MOVE  WASD / ARROWS     AIM  MOUSE     FIRE  LEFT CLICK",{fontFamily:"Rajdhani",fontSize:"17px",color:"#c4d8ed"}).setOrigin(.5));
     add(this.add.text(W/2,438,"PAUSE  ESC     SPECIAL  SPACEBAR (TOUCH: SP BUTTON)",{fontFamily:"Rajdhani",fontSize:"16px",color:"#91aac7"}).setOrigin(.5));
     add(this.add.text(W/2,480,"AUDIO CONTROLS WILL APPEAR WHEN GAME AUDIO IS ADDED",{fontFamily:"Rajdhani",fontSize:"14px",color:"#7088a8"}).setOrigin(.5));
     const close=add(this.add.text(W/2,545,"[ RETURN TO BRIDGE ]",{fontFamily:"Orbitron",fontSize:"14px",color:"#60e8ff"}).setOrigin(.5).setInteractive({useHandCursor:true}));
