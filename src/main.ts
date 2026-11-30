@@ -14,11 +14,13 @@ class Starfield extends Phaser.GameObjects.Container {
         const star=scene.add.circle(x,y,r,layer===2?0x9fcfff:0xffffff,Phaser.Math.FloatBetween(.22,.8));
         this.add(star);
         scene.tweens.add({targets:star,alpha:{from:.15,to:.9},duration:Phaser.Math.Between(900,2600),yoyo:true,repeat:-1,delay:Phaser.Math.Between(0,1800)});
+        scene.tweens.add({targets:star,y:y+layer*7,duration:Phaser.Math.Between(9000,16000),yoyo:true,repeat:-1,ease:"Sine.inOut"});
       }
     }
     for(let i=0;i<5;i++){
       const nebula=scene.add.ellipse(Phaser.Math.Between(-100,W+100),Phaser.Math.Between(0,H),Phaser.Math.Between(220,430),Phaser.Math.Between(90,190),[0x183b78,0x40215f,0x123d58][i%3],.10);
       nebula.setRotation(Phaser.Math.FloatBetween(-.8,.8)); this.addAt(nebula,0);
+      scene.tweens.add({targets:nebula,x:nebula.x+Phaser.Math.Between(-35,35),y:nebula.y+Phaser.Math.Between(-12,12),duration:Phaser.Math.Between(14000,22000),yoyo:true,repeat:-1,ease:"Sine.inOut"});
     }
     scene.add.existing(this);
   }
@@ -149,7 +151,7 @@ class GameScene extends Phaser.Scene {
     });
     this.input.on("pointermove",(p:Phaser.Input.Pointer)=>{if(this.joystick.active&&p.id===this.joystick.id){this.joystick.dx=Phaser.Math.Clamp((p.x-this.joystick.x)/48,-1,1);this.joystick.dy=Phaser.Math.Clamp((p.y-this.joystick.y)/48,-1,1);this.joystickKnob.setPosition(112+this.joystick.dx*38,H-108+this.joystick.dy*38);}});
     this.input.on("pointerup",(p:Phaser.Input.Pointer)=>{this.firePointers.delete(p.id);if(p.id===this.joystick.id){this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;this.joystickKnob.setPosition(112,H-108);}});
-    this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;this.joystickKnob.setPosition(112,H-108);});
+    this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;this.joystickKnob?.setPosition(112,H-108);});
     this.input.keyboard?.on("keydown-ESC",()=>this.togglePause());
     this.cameras.main.fadeIn(350,0,0,0);
   }
