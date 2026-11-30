@@ -217,11 +217,11 @@ class GameScene extends Phaser.Scene {
   private spawnEnemyBullet(x:number,y:number,a:number,s:number,d:number){const o=this.add.circle(x,y,d>12?7:5,d>12?0xff916b:0xff6c9b).setStrokeStyle(2,0xffd4dc,.9);this.physics.add.existing(o);const b=o.body as Phaser.Physics.Arcade.Body;b.setCircle(d>12?7:5);b.setVelocity(Math.cos(a)*s,Math.sin(a)*s);o.setData("damage",d);this.enemyBullets.add(o);}
   private spawnAsteroidField(){
     this.add.text(W/2,75,"SURVIVE THE FIELD • 19 SECONDS",{fontFamily:"Orbitron",fontSize:"13px",color:"#ffcf8b"}).setOrigin(.5).setDepth(25);
-    this.asteroidTimer=this.time.addEvent({delay:Math.max(270,460-(this.cycle-1)*28),loop:true,callback:()=>{if(this.stage!=="asteroids")return;const large=Math.random()<.28,top=Math.random()<.5;
-      const x=top?Phaser.Math.Between(80,W-80):(Math.random()<.5?-45:W+45),y=top?-45:Phaser.Math.Between(100,H-100),size=large?Phaser.Math.Between(28,42):Phaser.Math.Between(11,20);
+    this.asteroidTimer=this.time.addEvent({delay:Math.max(270,460-(this.cycle-1)*28),loop:true,callback:()=>{if(this.stage!=="asteroids")return;const large=Math.random()<.28,side=Math.random()<.82,fromLeft=Math.random()<.5;
+      const x=side?(fromLeft?-45:W+45):Phaser.Math.Between(80,W-80),y=side?Phaser.Math.Between(100,H-100):-45,size=large?Phaser.Math.Between(28,42):Phaser.Math.Between(11,20);
       const r=this.add.container(x,y),g=this.add.graphics(),sides=Phaser.Math.Between(7,10),pts:number[]=[];for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2,rad=size*Phaser.Math.FloatBetween(.78,1.12);pts.push(Math.cos(a)*rad,Math.sin(a)*rad);}
       g.fillStyle(large?0x777d89:0x9a8d82,1);g.fillPoints(pts,true);g.lineStyle(2,0xc4b8a9,.45);g.strokePoints(pts,true);g.fillStyle(0x343c4b,.65);g.fillCircle(-size*.2,-size*.12,size*.18);g.fillCircle(size*.28,size*.2,size*.12);
-      r.add(g);this.physics.add.existing(r);const b=r.body as Phaser.Physics.Arcade.Body;b.setCircle(size*.78);b.setVelocity(Phaser.Math.Between(-100,100)+(x<0?90:x>W?-90:0),Phaser.Math.Between(120,large?230:310)*(1+(this.cycle-1)*.08));
+      r.add(g);this.physics.add.existing(r);const b=r.body as Phaser.Physics.Arcade.Body;b.setCircle(size*.78);b.setVelocity(side?(fromLeft?1:-1)*Phaser.Math.Between(160,large?260:340)*(1+(this.cycle-1)*.08):Phaser.Math.Between(-90,90),side?Phaser.Math.Between(-70,70):Phaser.Math.Between(150,large?230:310));
       r.setData("large",large);r.setData("destructible",!large&&Math.random()<.3);r.setData("hp",2);this.asteroids.add(r);this.tweens.add({targets:r,angle:Phaser.Math.Between(-180,180),duration:Phaser.Math.Between(1400,3600),repeat:-1});}});
   }
   private updateAsteroids(){this.asteroids.getChildren().forEach(o=>{const r=o as Phaser.GameObjects.Container;if(r.active&&(r.x<-100||r.x>W+100||r.y>H+100))r.destroy();});}
