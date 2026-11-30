@@ -104,7 +104,7 @@ class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Container; private keys!:Record<string,Phaser.Input.Keyboard.Key>;
   private bullets!:Phaser.Physics.Arcade.Group; private enemies!:Phaser.Physics.Arcade.Group;
   private cursors!:Phaser.Types.Input.Keyboard.CursorKeys; private score=0; private hp=3; private scoreText!:Phaser.GameObjects.Text; private hpText!:Phaser.GameObjects.Text;
-  private lastShot=0; private paused=false; private touchMode=false; private firePointers=new Set<number>(); private spawnCount=0; private joystick={active:false,id:-1,x:0,y:0,dx:0,dy:0};
+  private lastShot=0; private paused=false; private touchMode=false; private firePointers=new Set<number>(); private spawnCount=0; private joystickKnob!:Phaser.GameObjects.Arc; private joystick={active:false,id:-1,x:0,y:0,dx:0,dy:0};
   constructor(){super("game");}
   create(){
     new Starfield(this);
@@ -119,7 +119,7 @@ class GameScene extends Phaser.Scene {
     if(this.touchMode){
       this.input.addPointer(2);
       this.add.circle(112,H-108,62,0x0b1d35,.55).setStrokeStyle(2,0x68cfff,.6).setScrollFactor(0);
-      this.add.circle(112,H-108,24,0x28517a,.75).setStrokeStyle(2,0x8deaff,.8).setScrollFactor(0);
+      this.joystickKnob=this.add.circle(112,H-108,24,0x28517a,.75).setStrokeStyle(2,0x8deaff,.8).setScrollFactor(0);
       this.add.circle(W-112,H-112,53,0x5a1938,.68).setStrokeStyle(3,0xff7797,.9).setScrollFactor(0);
       this.add.text(W-112,H-123,"FIRE",{fontFamily:"Orbitron",fontSize:"13px",color:"#ffffff"}).setOrigin(.5).setScrollFactor(0);
       this.add.circle(W-245,H-100,34,0x152e55,.8).setStrokeStyle(2,0x6c9dff,.9).setScrollFactor(0);
@@ -131,7 +131,7 @@ class GameScene extends Phaser.Scene {
     this.add.rectangle(W/2,32,W,64,0x071225,.92);
     this.add.text(30,18,"GALACTICA  /  DEEP SPACE",{fontFamily:"Orbitron",fontSize:"14px",color:"#74eaff"});
     this.scoreText=this.add.text(W-270,18,"SCORE  000000",{fontFamily:"Orbitron",fontSize:"13px",color:"#ffffff"});
-    this.hpText=this.add.text(W-90,18,"♥ ♥ ♥",{fontFamily:"Orbitron",fontSize:"15px",color:"#ff6684"});
+    this.hpText=this.add.text(W-165,18,"♥ ♥ ♥",{fontFamily:"Orbitron",fontSize:"15px",color:"#ff6684"});
     this.add.text(30,H-28,"WASD / ARROWS  MOVE     MOUSE / SPACE  FIRE     ESC  PAUSE",{fontFamily:"Orbitron",fontSize:"10px",color:"#7893b6"});
     this.physics.add.overlap(this.bullets,this.enemies,(b,e)=>{(b as Phaser.GameObjects.Arc).destroy();(e as Phaser.GameObjects.Container).destroy();this.score+=100;this.scoreText.setText("SCORE  "+String(this.score).padStart(6,"0"));this.burst((e as Phaser.GameObjects.Container).x,(e as Phaser.GameObjects.Container).y);});
     this.physics.add.overlap(this.player,this.enemies,(_p,e)=>{(e as Phaser.GameObjects.Container).destroy();this.damage();});
@@ -141,9 +141,9 @@ class GameScene extends Phaser.Scene {
       else if(this.touchMode && p.y>H-190 && p.x>W*.82){this.firePointers.add(p.id);}
       else if(this.touchMode && p.y>H-155 && p.x>W*.68){this.activateSpecial();}
     });
-    this.input.on("pointermove",(p:Phaser.Input.Pointer)=>{if(this.joystick.active&&p.id===this.joystick.id){this.joystick.dx=Phaser.Math.Clamp((p.x-this.joystick.x)/48,-1,1);this.joystick.dy=Phaser.Math.Clamp((p.y-this.joystick.y)/48,-1,1);}});
-    this.input.on("pointerup",(p:Phaser.Input.Pointer)=>{this.firePointers.delete(p.id);if(p.id===this.joystick.id){this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;}});
-    this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;});
+    this.input.on("pointermove",(p:Phaser.Input.Pointer)=>{if(this.joystick.active&&p.id===this.joystick.id){this.joystick.dx=Phaser.Math.Clamp((p.x-this.joystick.x)/48,-1,1);this.joystick.dy=Phaser.Math.Clamp((p.y-this.joystick.y)/48,-1,1);this.joystickKnob.setPosition(112+this.joystick.dx*38,H-108+this.joystick.dy*38);}});
+    this.input.on("pointerup",(p:Phaser.Input.Pointer)=>{this.firePointers.delete(p.id);if(p.id===this.joystick.id){this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;this.joystickKnob.setPosition(112,H-108);}});
+    this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;this.joystickKnob.setPosition(112,H-108);});
     this.input.keyboard?.on("keydown-ESC",()=>this.togglePause());
     this.cameras.main.fadeIn(350,0,0,0);
   }
