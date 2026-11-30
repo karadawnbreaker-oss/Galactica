@@ -133,7 +133,7 @@ class GameScene extends Phaser.Scene {
   private specialText!:Phaser.GameObjects.Text; private currencyText!:Phaser.GameObjects.Text; private queue:string[]=[]; private spawning=false; private stage="combat";
   private stageStartedAt=0; private stageDuration=0; private transitionPending=false; private pauseShade?:Phaser.GameObjects.Rectangle; private pauseLabel?:Phaser.GameObjects.Text;
   private bossBar?:Phaser.GameObjects.Rectangle; private bossBarBack?:Phaser.GameObjects.Rectangle; private bossHp=0; private bossMaxHp=0; private bossNextAttack=0; private bossAttackIndex=0;
-  private workshopObjects:Phaser.GameObjects.GameObject[]=[]; private asteroidTimer?:Phaser.Time.TimerEvent; private savedRunKey="galactica-run-v1";
+  private workshopObjects:Phaser.GameObjects.GameObject[]=[]; private asteroidTimer?:Phaser.Time.TimerEvent; private savedRunKey="galactica-run-v1"; private resumeWorkshop=false;
   constructor(){super("game");}
   create(){
     new Starfield(this);this.physics.world.setBounds(30,55,W-60,H-70);
@@ -163,7 +163,7 @@ class GameScene extends Phaser.Scene {
     this.input.on("pointerup",release);this.input.on("pointerupoutside",release);this.input.on("gameout",()=>{this.firePointers.clear();this.joystick.active=false;this.joystick.dx=0;this.joystick.dy=0;});
     const pause=this.add.text(W-28,17,"Ⅱ",{fontFamily:"Orbitron",fontSize:"19px",color:"#8cecff"}).setOrigin(1,0).setDepth(23).setInteractive({useHandCursor:true});pause.on("pointerdown",()=>this.togglePause());
     this.input.keyboard?.on("keydown-ESC",()=>this.togglePause());this.input.keyboard?.on("keydown-SPACE",()=>this.activateSpecial());
-    this.restoreRun();this.startWave(this.wave);this.cameras.main.fadeIn(350,0,0,0);
+    this.restoreRun();if(this.resumeWorkshop)this.openWorkshop();else this.startWave(this.wave);this.cameras.main.fadeIn(350,0,0,0);
     this.events.once("shutdown",()=>{this.firePointers.clear();this.input.removeAllListeners();});
   }
   private createTouchControls(){this.input.addPointer(2);this.joystickBase=this.add.circle(112,H-108,62,0x0b1d35,.58).setStrokeStyle(2,0x68cfff,.7).setDepth(30).setScrollFactor(0);
@@ -193,7 +193,7 @@ class GameScene extends Phaser.Scene {
     const patterns:string[][]=[["scout","scout","scout","scout"],["scout","interceptor","scout","interceptor","scout"],["interceptor","interceptor","scout","heavy"],
       ["scout","heavy","interceptor","interceptor","scout","heavy"],["interceptor","heavy","interceptor","scout","heavy","interceptor","scout"],["heavy","interceptor","heavy","scout","interceptor","heavy","scout","interceptor"]];
     this.queue=[...patterns[n-1]];this.spawning=true;const delay=Math.max(380,780-n*45-(this.cycle-1)*18);
-    this.time.addEvent({delay,repeat:this.queue.length-1,callback:()=>{if(this.stage!=="combat")return;const type=this.queue.shift();if(type)this.spawnEnemy(type,false);if(!this.queue.length)this.spawning=false;}});
+    this.time.addEvent({delay,repeat:this.queue.length-1,callback:()=>{if(this.stage!=="combat")return;const type=this.queue.shift();if(type)this.spawnEnemy(type,n>=8);if(!this.queue.length)this.spawning=false;}});
   }
   private spawnEnemy(type:string,horizontal:boolean){
     const fromLeft=horizontal?Math.random()<.5:false,x=horizontal?(fromLeft?-55:W+55):Phaser.Math.Between(95,W-95),y=horizontal?Phaser.Math.Between(125,470):-45;
@@ -292,9 +292,9 @@ class GameScene extends Phaser.Scene {
   private togglePause(){if(this.gameEnded||this.stage==="workshop"||this.stage==="results")return;this.paused=!this.paused;this.physics.world.isPaused=this.paused;this.time.paused=this.paused;
     if(this.paused){this.pauseShade=this.add.rectangle(W/2,H/2,W,H,0x020611,.82).setDepth(80).setInteractive();this.pauseLabel=this.add.text(W/2,H/2,"PAUSED\n\nPRESS ESC TO RESUME",{fontFamily:"Orbitron",fontSize:"25px",align:"center",color:"#8cecff",lineSpacing:16}).setOrigin(.5).setDepth(81);this.pauseShade.on("pointerdown",()=>this.togglePause());}
     else{this.pauseShade?.destroy();this.pauseLabel?.destroy();}}
-  private saveRun(){try{localStorage.setItem(this.savedRunKey,JSON.stringify({cycle:this.cycle,wave:this.wave,score:this.score,currency:this.currency,hp:this.hp,armorLevel:this.armorLevel,weaponLevel:this.weaponLevel,specialLevel:this.specialLevel}));}catch{}}
+  private saveRun(){try{localStorage.setItem(this.savedRunKey,JSON.stringify({cycle:this.cycle,wave:this.wave,stage:this.stage,score:this.score,currency:this.currency,hp:this.hp,armorLevel:this.armorLevel,weaponLevel:this.weaponLevel,specialLevel:this.specialLevel}));}catch{}}
   private restoreRun(){try{const raw=localStorage.getItem(this.savedRunKey);if(!raw)return;const d=JSON.parse(raw);if(!d||typeof d!=="object"||!Number.isFinite(d.cycle)||!Number.isFinite(d.wave)||d.wave<1||d.wave>10)return;
-      this.cycle=Math.max(1,Math.floor(d.cycle));this.wave=1;this.score=Math.max(0,Number(d.score)||0);this.currency=Math.max(0,Number(d.currency)||0);this.hp=Phaser.Math.Clamp(Number(d.hp)||100,1,100);
+      this.cycle=Math.max(1,Math.floor(d.cycle));this.wave=Phaser.Math.Clamp(Math.floor(Number(d.wave)||1),1,10);this.resumeWorkshop=d.stage==="workshop";this.score=Math.max(0,Number(d.score)||0);this.currency=Math.max(0,Number(d.currency)||0);this.hp=Phaser.Math.Clamp(Number(d.hp)||100,1,100);
       this.armorLevel=Phaser.Math.Clamp(Number(d.armorLevel)||0,0,3);this.weaponLevel=Phaser.Math.Clamp(Number(d.weaponLevel)||0,0,4);this.specialLevel=Phaser.Math.Clamp(Number(d.specialLevel)||0,0,3);}
     catch{try{localStorage.removeItem(this.savedRunKey);}catch{}}}
 }
