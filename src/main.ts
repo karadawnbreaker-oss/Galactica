@@ -56,7 +56,9 @@ DOESN'T END.",{fontFamily:"Orbitron",fontSize:"48px",fontStyle:"900",color:"#f0f
     this.makeButton(74,365,300,72,"DEEP SPACE","SECTOR 01  /  PLAYABLE",true,()=>this.startGame());
     this.makeButton(74,452,300,72,"DEEP SEA","SECTOR 02  /  IN DEVELOPMENT",false,()=>this.toast("DEEP SEA — coming in a future update"));
     this.makeButton(74,565,135,48,"HANGAR","",false,()=>this.openHangar());
-    this.makeButton(220,565,135,48,"SETTINGS","",false,()=>this.toast("Settings are being prepared"));
+    this.makeButton(220,565,135,48,"SHOP","",false,()=>this.toast("The armory opens when the run economy is introduced"));
+    this.makeButton(366,565,135,48,"SETTINGS","",false,()=>this.toast("Settings panel is scheduled for the next interface pass"));
+    this.makeButton(512,565,135,48,"EXIT","",false,()=>this.toast("You can safely close this browser tab to exit"));
     this.add.text(74,650,"BUILD 0.1.0  •  DEEP SPACE PROTOTYPE",{fontFamily:"Orbitron",fontSize:"10px",color:"#526985"});
     this.add.text(875,635,"VESPER-01  /  RECON FIGHTER",{fontFamily:"Orbitron",fontSize:"11px",color:"#7bdfff"}).setOrigin(.5);
     this.input.keyboard?.on("keydown-ENTER",()=>this.startGame());
